@@ -43,6 +43,8 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      # Must match the API's (it reads .env); empty = check off, fine on this private network.
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
     depends_on:
       backend:
         condition: service_healthy

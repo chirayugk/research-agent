@@ -28,6 +28,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[No
         "RAZORPAY_KEY_ID",
         "RAZORPAY_KEY_SECRET",
         "RAZORPAY_WEBHOOK_SECRET",
+        "INTERNAL_API_KEY",
     ):
         monkeypatch.setenv(key, "")
     monkeypatch.setenv("PLAN_PRICE_MINOR", "85000")

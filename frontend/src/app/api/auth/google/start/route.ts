@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { BACKEND_URL, OAUTH_COOKIE } from "@/lib/server/session";
+import { BACKEND_URL, OAUTH_COOKIE, internalHeaders } from "@/lib/server/session";
 import { safeNext } from "@/lib/safe-next";
 
 /**
@@ -18,7 +18,10 @@ export async function GET(req: NextRequest) {
   let url: string;
   try {
     const qs = new URLSearchParams({ state, code_challenge: challenge });
-    const r = await fetch(`${BACKEND_URL}/api/auth/google/url?${qs}`, { cache: "no-store" });
+    const r = await fetch(`${BACKEND_URL}/api/auth/google/url?${qs}`, {
+      headers: internalHeaders(),
+      cache: "no-store",
+    });
     if (!r.ok) throw new Error(String(r.status));
     url = ((await r.json()) as { url: string }).url;
   } catch {

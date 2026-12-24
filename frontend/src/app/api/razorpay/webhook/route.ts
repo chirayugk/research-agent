@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { BACKEND_URL } from "@/lib/server/session";
+import { BACKEND_URL, internalHeaders } from "@/lib/server/session";
 
 /**
  * Razorpay -> FastAPI relay. The API isn't publicly reachable, so Razorpay calls this URL.
@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
     const upstream = await fetch(`${BACKEND_URL}/api/billing/webhook`, {
       method: "POST",
       headers: {
+        ...internalHeaders(),
         "content-type": req.headers.get("content-type") ?? "application/json",
         "x-razorpay-signature": req.headers.get("x-razorpay-signature") ?? "",
       },

@@ -565,3 +565,34 @@ def test_unresolvable_query_needs_input_or_fails(client: TestClient) -> None:
     assert wait_for_run(client, run["id"], auth(t))[-1]["status"] == "failed"
     detail = client.get(f"/api/runs/{run['id']}", headers=auth(t)).json()
     assert "Could not find" in detail["error"]
+
+
+# ---------------------------------------------------------------- deployment
+
+
+def test_internal_key_locks_the_api(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERNAL_API_KEY", "k" * 40)
+    get_settings.cache_clear()
+    assert client.get("/health").status_code == 200  # host health checks stay open
+    assert (
+        client.post("/api/auth/login", json={"email": "a@example.com", "password": PW}).status_code
+        == 404
+    )
+    r = client.post(
+        "/api/auth/login",
+        json={"email": "ghost@example.com", "password": PW},
+        headers={"x-internal-key": "k" * 40},
+    )
+    assert r.status_code == 401  # reached the real endpoint
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["postgres://u:p@h/db?sslmode=require", "postgresql://u:p@h/db?sslmode=require"],
+)
+def test_hosted_database_urls_get_the_psycopg_driver(url: str) -> None:
+    from app.config import Settings
+
+    assert (
+        Settings(database_url=url).database_url == "postgresql+psycopg://u:p@h/db?sslmode=require"
+    )

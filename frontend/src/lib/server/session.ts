@@ -43,9 +43,15 @@ export function clearSessionCookies(res: NextResponse): void {
   res.cookies.set(REFRESH_COOKIE, "", { path: "/", maxAge: 0 });
 }
 
+/** Proves to the API that a call comes from this web app (see INTERNAL_API_KEY). */
+export function internalHeaders(): Record<string, string> {
+  const key = process.env.INTERNAL_API_KEY;
+  return key ? { "x-internal-key": key } : {};
+}
+
 /** Headers to forward so the API can rate-limit and audit by the real client. */
 export function forwardHeaders(req: NextRequest): Record<string, string> {
-  const h: Record<string, string> = {};
+  const h: Record<string, string> = internalHeaders();
   const xff = req.headers.get("x-forwarded-for");
   if (xff) h["x-forwarded-for"] = xff;
   const ua = req.headers.get("user-agent");

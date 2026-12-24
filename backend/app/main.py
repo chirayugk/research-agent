@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -47,6 +48,17 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None if s.is_prod else "/openapi.json",
 )
+
+
+@app.middleware("http")
+async def require_internal_key(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """When INTERNAL_API_KEY is set, only the web app (which sends it) may call the API."""
+    key = get_settings().internal_api_key.get_secret_value()
+    if key and request.url.path != "/health":
+        sent = request.headers.get("x-internal-key", "")
+        if not hmac.compare_digest(sent.encode(), key.encode()):
+            return JSONResponse({"detail": "Not found"}, status_code=404)
+    return await call_next(request)
 
 
 @app.middleware("http")

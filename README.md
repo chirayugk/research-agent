@@ -65,6 +65,22 @@ Other people can create accounts at `/register`. Admins manage them at `/admin`.
   public URL, so it is optional locally. Both are idempotent per payment link.
   Test payments: UPI ID `success@razorpay`, or a test card from Razorpay's docs.
 
+## Deploy (free): Render + Neon
+
+[render.yaml](render.yaml) defines both services on Render's free plan (region Singapore).
+Postgres comes from [Neon](https://neon.tech)'s free tier. Free services sleep after 15 min idle.
+They can't talk to each other privately, so the API has a public URL that only answers
+requests carrying `INTERNAL_API_KEY`, which Render generates and shares with the web app.
+
+1. Neon: create a project (region AWS Singapore) and copy the **direct** connection string.
+2. Render: New > Blueprint > this repo. Fill in the prompted values (`DATABASE_URL`, keys,
+   `APP_URL` = the web app's URL, `BACKEND_URL` = the API's URL; fix them after the first deploy
+   if Render picked different names).
+3. Google Cloud Console: add `{APP_URL}/api/auth/google/callback` as a redirect URI and publish
+   the OAuth consent screen (otherwise only listed test users can sign in).
+4. Admin account (Render's free plan has no shell): run locally against Neon:
+   `DATABASE_URL=<neon url> python -m app.cli create-admin --email you@example.com`.
+
 ## Architecture
 
 ```

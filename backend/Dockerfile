@@ -14,4 +14,5 @@ RUN useradd --create-home app && chown -R app /app
 USER app
 EXPOSE 8000
 # Apply migrations, then serve. One worker: runs execute in-process (see app/runs.py).
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
+# PORT is set by hosts like Render; 8000 otherwise.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

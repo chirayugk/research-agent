@@ -1,0 +1,89 @@
+# Render Blueprint: API + web app on Render's free plan; Postgres on Neon (free).
+# Dashboard: New > Blueprint > pick this repo. Values marked `sync: false` are asked for once,
+# at creation; change them later under each service's Environment tab.
+#
+# Free-plan notes: services sleep after 15 min without traffic (first visit then takes ~1 min),
+# and free services can't receive private-network traffic, so the API has a public URL that
+# only answers requests carrying INTERNAL_API_KEY (sent by the web app).
+
+services:
+  # ---------------------------------------------------------------- FastAPI backend
+  - type: web
+    name: research-agent-api
+    runtime: docker
+    rootDir: backend
+    plan: free # omit this and Render picks a paid plan
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      # Neon connection string (postgresql://...?sslmode=require). Use the direct (non-pooled) one.
+      - key: DATABASE_URL
+        sync: false
+      # The web app's URL, e.g. https://research-agent-web.onrender.com (no trailing slash).
+      - key: APP_URL
+        sync: false
+      - key: SEC_USER_AGENT_EMAIL
+        sync: false
+      - key: SEC_USER_AGENT_APP
+        value: research-agent
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_FAST_PROVIDER
+        value: openai
+      - key: LLM_FAST_MODEL
+        value: gpt-4.1-mini
+      - key: LLM_STRONG_PROVIDER
+        value: openai
+      - key: LLM_STRONG_MODEL
+        value: gpt-4.1
+      - key: LLM_TIMEOUT_S
+        value: "180"
+      - key: RUN_BUDGET_USD
+        value: "0.50"
+      - key: RUN_BUDGET_TOKENS
+        value: "200000"
+      - key: MAX_CONCURRENT_RUNS
+        value: "2" # 512 MB of RAM on the free plan
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: PLAN_PRICE_MINOR
+        value: "85000"
+      - key: PLAN_CURRENCY
+        value: inr
+      - key: REFRESH_TOKEN_DAYS
+        value: "7"
+
+  # ---------------------------------------------------------------- Next.js web app
+  - type: web
+    name: research-agent-web
+    runtime: docker
+    rootDir: frontend
+    plan: free
+    region: singapore
+    autoDeploy: true
+    envVars:
+      # The API's URL, e.g. https://research-agent-api.onrender.com (no trailing slash).
+      - key: BACKEND_URL
+        sync: false
+      - key: INTERNAL_API_KEY
+        fromService:
+          name: research-agent-api
+          type: web
+          envVarKey: INTERNAL_API_KEY
+      - key: REFRESH_TOKEN_DAYS
+        value: "7"

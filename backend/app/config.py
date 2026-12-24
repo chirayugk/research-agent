@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -25,6 +25,16 @@ class Settings(BaseSettings):
 
     # DB
     database_url: str = "postgresql+psycopg://research:research@localhost:5432/research"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        # Hosted Postgres (Neon, Render, Supabase) hands out postgres:// or postgresql:// URLs;
+        # SQLAlchemy needs the driver named.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix) :]
+        return v
 
     # LLMs
     llm_fast_provider: str = "ollama"
@@ -71,6 +81,10 @@ class Settings(BaseSettings):
     max_concurrent_runs: int = 3  # per API process
     login_max_failures: int = 5  # per (email, ip) within the window below
     login_window_minutes: int = 15
+
+    # Shared secret the web app sends on every call (X-Internal-Key). Set it when the API has
+    # a public URL (e.g. Render free tier), so only the web app can call it. Empty = off.
+    internal_api_key: SecretStr = SecretStr("")
 
     # Public URL of the web app (OAuth redirect + payment return URLs).
     app_url: str = "http://localhost:3000"

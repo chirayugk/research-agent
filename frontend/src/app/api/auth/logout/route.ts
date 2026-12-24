@@ -4,6 +4,7 @@ import {
   BACKEND_URL,
   REFRESH_COOKIE,
   clearSessionCookies,
+  internalHeaders,
   isSameOrigin,
 } from "@/lib/server/session";
 
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
     // Revoke server-side so the refresh token is dead even if it was copied.
     await fetch(`${BACKEND_URL}/api/auth/logout`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...internalHeaders() },
       body: JSON.stringify({ refresh_token: refresh }),
       cache: "no-store",
     }).catch(() => undefined);
