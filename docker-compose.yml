@@ -1,0 +1,53 @@
+# Local stack.
+#   docker compose up -d db              -> just Postgres (run backend/frontend natively)
+#   docker compose --profile full up -d  -> Postgres + API + web app on http://localhost:3000
+services:
+  db:
+    image: pgvector/pgvector:pg16   # Postgres 16 with pgvector preinstalled (used in a later phase)
+    environment:
+      POSTGRES_USER: research
+      POSTGRES_PASSWORD: research
+      POSTGRES_DB: research
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"  # 5433 on host avoids clashing with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U research -d research"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    profiles: [full]
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://research:research@db:5432/research
+      OLLAMA_BASE_URL: http://host.docker.internal:11434   # Ollama on the Windows host
+    depends_on:
+      db:
+        condition: service_healthy
+    # Not published to the host: only the web app talks to the API (it trusts X-Forwarded-For).
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    profiles: [full]
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

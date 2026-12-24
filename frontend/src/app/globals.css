@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900;
+}
+
+/* Brief: citation pills and highlighted source target */
+.cite {
+  @apply mx-0.5 inline-flex items-center rounded bg-indigo-50 px-1 py-px align-baseline text-[0.7rem] font-semibold text-indigo-700 no-underline ring-1 ring-indigo-200 ring-inset transition hover:bg-indigo-100;
+}
+
+.source-flash {
+  animation: source-flash 1.6s ease-out;
+}
+
+@keyframes source-flash {
+  0% {
+    background-color: rgb(224 231 255);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
