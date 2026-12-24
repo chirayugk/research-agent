@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { publicUrl } from "@/lib/public-url";
+
 /**
  * Optimistic route gating only: redirect based on the presence of a session cookie.
  * Real authentication and authorization happen in the FastAPI backend on every call.
@@ -13,16 +15,12 @@ export function proxy(req: NextRequest) {
   const hasSession = Boolean(req.cookies.get("ra_rt")?.value);
 
   if (!hasSession && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(
+      publicUrl(`/login?next=${encodeURIComponent(pathname + search)}`, req),
+    );
   }
   if (hasSession && AUTH_PAGES.includes(pathname)) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(publicUrl("/dashboard", req));
   }
   return NextResponse.next();
 }

@@ -7,6 +7,7 @@ import {
   setSessionCookies,
   type TokenPair,
 } from "@/lib/server/session";
+import { publicUrl } from "@/lib/public-url";
 import { safeNext } from "@/lib/safe-next";
 
 type Pending = { state: string; verifier: string; next: string };
@@ -15,7 +16,7 @@ type Pending = { state: string; verifier: string; next: string };
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const fail = (message: string) => {
-    const url = new URL("/login", req.url);
+    const url = publicUrl("/login", req);
     url.searchParams.set("error", message);
     const res = NextResponse.redirect(url);
     res.cookies.set(OAUTH_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
     return fail(typeof data.detail === "string" ? data.detail : "Google sign-in failed.");
   }
 
-  const res = NextResponse.redirect(new URL(safeNext(pending.next), req.url));
+  const res = NextResponse.redirect(publicUrl(safeNext(pending.next), req));
   res.cookies.set(OAUTH_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
   setSessionCookies(res, data as TokenPair);
   return res;

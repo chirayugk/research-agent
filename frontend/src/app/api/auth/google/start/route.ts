@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { BACKEND_URL, OAUTH_COOKIE, internalHeaders } from "@/lib/server/session";
+import { publicUrl } from "@/lib/public-url";
 import { safeNext } from "@/lib/safe-next";
 
 /**
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
     if (!r.ok) throw new Error(String(r.status));
     url = ((await r.json()) as { url: string }).url;
   } catch {
-    return NextResponse.redirect(new URL("/login?error=google_unavailable", req.url));
+    return NextResponse.redirect(publicUrl("/login?error=google_unavailable", req));
   }
 
   const res = NextResponse.redirect(url);
